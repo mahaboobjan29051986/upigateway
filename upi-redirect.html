@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Redirecting to UPI app...</title>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f8fafc}
+.card{background:#fff;padding:20px;border-radius:10px;box-shadow:0 6px 18px rgba(11,15,30,0.06);max-width:520px;text-align:center}
+a.button{display:inline-block;margin-top:12px;padding:10px 16px;border-radius:8px;background:#111827;color:#fff;text-decoration:none}
+.small{color:#6b7280;margin-top:8px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h3>Opening your UPI app…</h3>
+  <div id="status" class="small">If the app doesn't open automatically, tap the button below.</div>
+  <a id="open" class="button" href="#">Open UPI app</a>
+  <div class="small" style="margin-top:10px" id="debug"></div>
+</div>
+<script>
+function qs(){ return new URLSearchParams(window.location.search); }
+const q = qs();
+const pa = q.get('pa'); // payee address (UPI ID)
+const pn = q.get('pn'); // payee name
+const am = q.get('am'); // amount
+const cu = q.get('cu') || 'INR';
+const tn = q.get('tn') || 'Payment';
+const order = q.get('order') || '';
+
+if(!pa){
+  document.getElementById('status').innerText = 'Missing UPI ID (pa).';
+}
+
+// Build UPI URI
+// pa: payee vpa, pn: payee name, am: amount, cu: currency, tn: note
+const upi = `upi://pay?pa=${encodeURIComponent(pa)}&pn=${encodeURIComponent(pn)}&am=${encodeURIComponent(am)}&cu=${encodeURIComponent(cu)}&tn=${encodeURIComponent(tn)}`;
+
+// Also provide an HTTP fallback to open via intent on Android using intent: URI
+// But simplest: try to navigate to upi://
+function openUri(uri){
+  // try to open the URI
+  window.location = uri;
+}
+
+// Set anchor href for manual open
+document.getElementById('open').href = upi;
+
+// Try auto-open after short delay
+setTimeout(()=>{
+  // Save a record that user attempted UPI - we'll store minimal info to localStorage so success page can read
+  try{
+    const rec = {vpa: pa, name: pn, amount: am, order: order, ts: Date.now()};
+    localStorage.setItem('lastUPIAttempt', JSON.stringify(rec));
+  }catch(e){}
+  openUri(upi);
+}, 500);
+
+// After a while, show alternate instructions
+setTimeout(()=>{
+  document.getElementById('status').innerText = 'If nothing happened, please tap "Open UPI app" or use any UPI app and pay to ' + pa + '.';
+  document.getElementById('debug').innerText = 'If your phone browser prevents app opening, copy this UPI ID: ' + pa;
+}, 3000);
+
+</script>
+</body>
+</html>
